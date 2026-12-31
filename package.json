@@ -1,0 +1,45 @@
+{
+  "name": "specbridge-mcp-server",
+  "version": "0.1.0",
+  "description": "Deterministic, zero-LLM Model Context Protocol (MCP) server for industrial proximity sensor specification conflict checking and part-number disambiguation.",
+  "license": "MIT",
+  "main": "lib/mcp-handler.js",
+  "bin": {
+    "specbridge-mcp": "./mcp-stdio.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node mcp-stdio.js",
+    "http": "node mcp-http.js",
+    "test": "node --test test.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "industrial-automation",
+    "sensors",
+    "plc",
+    "mro",
+    "procurement",
+    "deterministic",
+    "zero-dependencies"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Owen-Systems/specbridge-mcp-server.git"
+  },
+  "homepage": "https://specbridge-mcp.pages.dev",
+  "bugs": {
+    "url": "https://github.com/Owen-Systems/specbridge-mcp-server/issues"
+  },
+  "files": [
+    "mcp-stdio.js",
+    "mcp-http.js",
+    "lib/",
+    "README.md",
+    "LICENSE"
+  ]
+}

@@ -1,0 +1,15 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencies & Coverage
+node_modules/
+coverage/
+
+# Secrets & Local Runtime
+.env
+.env.*
+*.log
+tmp/
