@@ -44,17 +44,61 @@ npm run http
 
 ## Client Configuration
 
-### Claude Desktop / Cursor (`stdio`)
+### Claude Desktop / Cursor (`stdio`, no clone required)
+
+```json
+{
+  "mcpServers": {
+    "specbridge-mcp": {
+      "command": "npx",
+      "args": ["-y", "github:Owen-Systems/specbridge-mcp-server"]
+    }
+  }
+}
+```
+
+Or point directly to a local clone:
 
 ```json
 {
   "mcpServers": {
     "specbridge-mcp": {
       "command": "node",
-      "args": ["/absolute/path/to/specbridge-mcp-server/mcp-stdio.js"]
+      "args": ["/absolute/path/to/specbridge-mcp-server/cli.js"]
     }
   }
 }
+```
+
+## CLI Usage
+
+Passing no arguments (or `stdio`) starts the MCP `stdio` server. Subcommands let engineers and CI pipelines run the same deterministic engine directly:
+
+```sh
+node cli.js list
+node cli.js lookup E2E-X5
+node cli.js diff E2E-X5ME1 PR12-4DN --markdown
+node cli.js diff E2E-X5ME1 E2E-X5MF1 --fail-on-conflict   # exits 2 on CONFLICT_DETECTED
+node cli.js checklist E2E-X5ME1 PR12-4DN --json
+node cli.js http                                          # local Streamable HTTP on :4175/mcp
+```
+
+## Local Air-Gapped Custom Catalog
+
+Extend the built-in sample with your own verified plant or OEM part records completely offline via `--catalog` or `SPECBRIDGE_EXTRA_CATALOG` (strictly validated; unknown keys, duplicate IDs, and unverified empty `verified` entries fail fast):
+
+```sh
+node cli.js --catalog examples/custom-catalog.example.json lookup EX12-4N1
+SPECBRIDGE_EXTRA_CATALOG=/path/to/custom-parts.json node mcp-stdio.js
+```
+
+See [examples/custom-catalog.example.json](examples/custom-catalog.example.json) for the JSON template.
+
+## Docker
+
+```sh
+docker build -t specbridge-mcp .
+docker run -i --rm specbridge-mcp
 ```
 
 ### Remote Streamable HTTP (`curl` quick test)

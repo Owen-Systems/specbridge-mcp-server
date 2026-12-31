@@ -1,0 +1,9 @@
+.git
+.github
+test.js
+README.md
+CONTRIBUTING.md
+examples
+tmp
+.env*
+node_modules

@@ -1,0 +1,38 @@
+{
+  "source_documents": {
+    "example-oem-template": {
+      "id": "example-oem-template",
+      "manufacturer": "Example OEM (Template)",
+      "title": "Internal Example Template — Replace With Verified OEM Datasheet Reference",
+      "page_ref": "Replace with verified document revision / PDF ref"
+    }
+  },
+  "parts": [
+    {
+      "canonical_id": "EXAMPLE-OEM-M12-NPN-NO",
+      "manufacturer": "Example OEM (Template)",
+      "mpn": "EX12-4N1",
+      "aliases": ["EX12-4N1", "EX124N1"],
+      "category": "inductive-proximity-sensors",
+      "source_doc_id": "example-oem-template",
+      "specs": {
+        "thread_size": { "status": "verified", "value": "M12" },
+        "shielding": { "status": "verified", "value": "unshielded" },
+        "sensing_distance_mm": { "status": "verified", "value": 4, "unit": "mm" },
+        "power_type": { "status": "verified", "value": "DC" },
+        "voltage_min_v": { "status": "verified", "value": 10, "unit": "VDC" },
+        "voltage_max_v": { "status": "verified", "value": 30, "unit": "VDC" },
+        "wiring_type": { "status": "verified", "value": "3-wire" },
+        "output_polarity": { "status": "verified", "value": "NPN" },
+        "output_logic": { "status": "verified", "value": "NO" },
+        "max_load_current_ma": { "status": "verified", "value": 200, "unit": "mA" },
+        "ip_rating": { "status": "verified", "value": "IP67" },
+        "leakage_current_ma": {
+          "status": "unverified_missing",
+          "note": "Omitted fields and explicit unverified_missing entries stay flagged for datasheet check."
+        }
+      }
+    }
+  ],
+  "ambiguity_groups": []
+}

@@ -1,9 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const {
   ENGINEERING_DISCLAIMER,
+  createSpecEngine,
   lookupPartSpecs,
   disambiguatePartNumber,
   diffReplacementRisks,
@@ -198,4 +200,134 @@ test('local Streamable HTTP MCP server end-to-end', async t => {
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping', params: { pad: 'x'.repeat(MAX_BODY_BYTES + 100) } }),
   });
   assert.equal(oversized.status, 413);
+});
+
+function runNode(args, options = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, args, {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: options.env || process.env,
+    });
+    let stdout = '';
+    let stderr = '';
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error(`Process timeout: ${args.join(' ')}`));
+    }, 5000);
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', chunk => { stdout += chunk; });
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.on('error', err => { clearTimeout(timer); reject(err); });
+    child.on('close', code => {
+      clearTimeout(timer);
+      resolve({ code, stdout, stderr });
+    });
+    if (options.stdin !== undefined) {
+      child.stdin.write(options.stdin);
+    }
+    child.stdin.end();
+  });
+}
+
+test('extra catalog extension: air-gapped custom parts, MCP resources, and strict schema rejection', async () => {
+  const examplePath = path.join(__dirname, 'examples', 'custom-catalog.example.json');
+  const exampleCatalog = JSON.parse(fs.readFileSync(examplePath, 'utf8'));
+  const customEngine = createSpecEngine(exampleCatalog);
+
+  assert.equal(customEngine.CATEGORY.part_count, 20);
+  const found = customEngine.lookupPartSpecs('EX12-4N1');
+  assert.equal(found.status, 'EXACT_MATCH');
+  assert.equal(found.matches[0].canonical_id, 'EXAMPLE-OEM-M12-NPN-NO');
+  assert.ok(found.unverified_missing.includes('leakage_current_ma'));
+  assert.ok(found.unverified_missing.includes('response_freq_hz'));
+
+  const stdioInput = [
+    JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'resources/list' }),
+    JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'lookup_part_specs', arguments: { query: 'EX12-4N1' } } }),
+  ].join('\n') + '\n';
+  const stdioRes = await runNode([path.join(__dirname, 'mcp-stdio.js')], {
+    stdin: stdioInput,
+    env: { ...process.env, SPECBRIDGE_EXTRA_CATALOG: examplePath },
+  });
+  assert.equal(stdioRes.code, 0);
+  const replies = stdioRes.stdout.trim().split(/\r?\n/).map(line => JSON.parse(line));
+  assert.equal(replies.length, 2);
+  assert.equal(replies[0].result.resources.length, 21);
+  assert.equal(replies[1].result.structuredContent.matches[0].canonical_id, 'EXAMPLE-OEM-M12-NPN-NO');
+
+  // Strict schema rejection cases
+  const baseDoc = {
+    source_documents: {
+      'test-doc': { id: 'test-doc', manufacturer: 'Test OEM', title: 'Test Sheet', page_ref: 'Rev A' },
+    },
+  };
+  assert.throws(() => createSpecEngine({
+    ...baseDoc,
+    parts: [{ canonical_id: 'OMRON-E2E-X5ME1', manufacturer: 'Omron', mpn: 'DUP', source_doc_id: 'test-doc', specs: {} }],
+  }), /Duplicate canonical_id/);
+
+  assert.throws(() => createSpecEngine({
+    ...baseDoc,
+    parts: [{ canonical_id: 'TEST-UNKNOWN-KEY', manufacturer: 'Test OEM', mpn: 'UK-1', source_doc_id: 'test-doc', specs: { fake_attr: { status: 'verified', value: 1 } } }],
+  }), /unknown attribute/);
+
+  assert.throws(() => createSpecEngine({
+    ...baseDoc,
+    parts: [{ canonical_id: 'TEST-EMPTY-VAL', manufacturer: 'Test OEM', mpn: 'EV-1', source_doc_id: 'test-doc', specs: { thread_size: { status: 'verified', value: '' } } }],
+  }), /required when status is "verified"/);
+
+  assert.throws(() => createSpecEngine({
+    ...baseDoc,
+    parts: [{ canonical_id: 'TEST-BAD-STATUS', manufacturer: 'Test OEM', mpn: 'BS-1', source_doc_id: 'test-doc', specs: { thread_size: { status: 'guessed', value: 'M12' } } }],
+  }), /status must be/);
+});
+
+test('CLI subcommands and zero-arg stdio compatibility', async () => {
+  const cliPath = path.join(__dirname, 'cli.js');
+  const examplePath = path.join(__dirname, 'examples', 'custom-catalog.example.json');
+
+  const helpRes = await runNode([cliPath, '--help']);
+  assert.equal(helpRes.code, 0);
+  assert.ok(helpRes.stdout.includes('Usage:'));
+
+  const verRes = await runNode([cliPath, '--version']);
+  assert.equal(verRes.code, 0);
+  assert.equal(verRes.stdout.trim(), 'specbridge-mcp-server 0.1.0');
+
+  const listRes = await runNode([cliPath, 'list', '--json']);
+  assert.equal(listRes.code, 0);
+  assert.equal(JSON.parse(listRes.stdout).parts.length, 19);
+
+  const lookupRes = await runNode([cliPath, 'lookup', 'E2E-X5', '--json']);
+  assert.equal(lookupRes.code, 0);
+  assert.equal(JSON.parse(lookupRes.stdout).status, 'AMBIGUOUS_MULTI_MAPPING');
+
+  const diffMdRes = await runNode([cliPath, 'diff', 'E2E-X5ME1', 'PR12-4DN', '--markdown']);
+  assert.equal(diffMdRes.code, 0);
+  assert.ok(diffMdRes.stdout.includes('COMPATIBLE_WITH_CHECKS'));
+  assert.ok(diffMdRes.stdout.includes(ENGINEERING_DISCLAIMER));
+
+  const conflictRes = await runNode([cliPath, 'diff', 'E2E-X5ME1', 'E2E-X5MF1', '--fail-on-conflict']);
+  assert.equal(conflictRes.code, 2);
+
+  const checklistRes = await runNode([cliPath, 'checklist', 'E2E-X5ME1', 'PR12-4DN', '--json']);
+  assert.equal(checklistRes.code, 0);
+  assert.ok(JSON.parse(checklistRes.stdout).steps.length >= 2);
+
+  const customRes = await runNode([cliPath, '--catalog', examplePath, 'lookup', 'EX12-4N1', '--json']);
+  assert.equal(customRes.code, 0);
+  assert.equal(JSON.parse(customRes.stdout).matches[0].canonical_id, 'EXAMPLE-OEM-M12-NPN-NO');
+
+  const stdioRes = await runNode([cliPath], {
+    stdin: [
+      JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }),
+      JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'ping' }),
+    ].join('\n') + '\n',
+  });
+  assert.equal(stdioRes.code, 0);
+  const frames = stdioRes.stdout.trim().split(/\r?\n/).map(line => JSON.parse(line));
+  assert.equal(frames.length, 2);
+  assert.equal(frames[0].result.protocolVersion, SUPPORTED_PROTOCOL_VERSION);
+  assert.deepEqual(frames[1].result, {});
 });

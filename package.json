@@ -5,13 +5,14 @@
   "license": "MIT",
   "main": "lib/mcp-handler.js",
   "bin": {
-    "specbridge-mcp": "./mcp-stdio.js"
+    "specbridge-mcp": "./cli.js"
   },
   "engines": {
     "node": ">=18.0.0"
   },
   "scripts": {
     "start": "node mcp-stdio.js",
+    "cli": "node cli.js",
     "http": "node mcp-http.js",
     "test": "node --test test.js"
   },
@@ -36,9 +37,11 @@
     "url": "https://github.com/Owen-Systems/specbridge-mcp-server/issues"
   },
   "files": [
+    "cli.js",
     "mcp-stdio.js",
     "mcp-http.js",
     "lib/",
+    "examples/",
     "README.md",
     "LICENSE"
   ]
