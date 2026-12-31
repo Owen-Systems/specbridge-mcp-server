@@ -1,5 +1,7 @@
 # SpecBridge MCP Server
 
+[![SpecBridge MCP server](https://glama.ai/mcp/servers/Owen-Systems/specbridge-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/Owen-Systems/specbridge-mcp-server)
+
 Deterministic, zero-LLM Model Context Protocol (MCP) server (`2025-06-18`) for industrial proximity sensor specification conflict checking and part-number disambiguation. Zero runtime npm dependencies.
 
 ## Why SpecBridge MCP?
@@ -12,6 +14,17 @@ Deterministic, zero-LLM Model Context Protocol (MCP) server (`2025-06-18`) for i
 
 - **Interactive web checker:** https://specbridge-mcp.pages.dev/
 - **Read-only Remote Streamable HTTP MCP:** `https://specbridge-mcp.pages.dev/mcp` (no authentication required for the Phase 0 public sample)
+
+## Glama MCP Server Listing
+
+<a href="https://glama.ai/mcp/servers/Owen-Systems/specbridge-mcp-server">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/Owen-Systems/specbridge-mcp-server/badge" alt="SpecBridge MCP server" />
+</a>
+
+You can view the [SpecBridge MCP listing on Glama](https://glama.ai/mcp/servers/Owen-Systems/specbridge-mcp-server) to:
+
+- browse the server's tools and check its quality score
+- test the server online using [MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## Quick Start (Local, Zero Dependencies, Node.js 18+)
 
